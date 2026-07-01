@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Формат ответов бьюти-модели — сравнение</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f13;
+      --surface: #18181f;
+      --card: #1e1e28;
+      --border: #2e2e3d;
+      --accent: #c084fc;
+      --accent2: #f0abfc;
+      --good: #34d399;
+      --bad: #f87171;
+      --text: #f1f0f5;
+      --muted: #8b8b9e;
+      --tag-bg: #2a1f3d;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 40px 20px 80px;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      text-align: center;
+      margin-bottom: 56px;
+    }
+    .header .badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #7c3aed22, #c084fc22);
+      border: 1px solid #7c3aed55;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: 6px 16px;
+      border-radius: 100px;
+      margin-bottom: 20px;
+    }
+    .header h1 {
+      font-size: clamp(24px, 4vw, 40px);
+      font-weight: 700;
+      background: linear-gradient(135deg, #f1f0f5 0%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.2;
+      margin-bottom: 14px;
+    }
+    .header p {
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 520px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* ── PRODUCT TITLE ── */
+    .product-label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 900px;
+      margin: 0 auto 24px;
+    }
+    .product-label .pill {
+      background: linear-gradient(135deg, #7c3aed, #c084fc);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 100px;
+    }
+    .product-label .name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* ── QUESTION BUBBLE ── */
+    .question-row {
+      max-width: 900px;
+      margin: 0 auto 40px;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .question-bubble {
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      color: #fff;
+      padding: 14px 20px;
+      border-radius: 20px 20px 4px 20px;
+      font-size: 15px;
+      font-weight: 500;
+      max-width: 480px;
+      box-shadow: 0 4px 24px #7c3aed44;
+    }
+
+    /* ── COMPARISON GRID ── */
+    .compare-grid {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    @media (max-width: 750px) {
+      .compare-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ── PANEL ── */
+    .panel {
+      border-radius: 20px;
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 14px 20px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-header .dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+    }
+
+    /* BAD panel */
+    .panel-bad .panel-header {
+      background: #1a1117;
+      color: var(--bad);
+      border-bottom: 1px solid #3d1f1f;
+    }
+    .panel-bad .panel-header .dot { background: var(--bad); }
+    .panel-bad .panel-body {
+      background: #15111a;
+      border: 1px solid #3d1f1f;
+      border-top: none;
+      border-radius: 0 0 20px 20px;
+    }
+
+    /* GOOD panel */
+    .panel-good .panel-header {
+      background: #0f1f1a;
+      color: var(--good);
+      border-bottom: 1px solid #1a3d30;
+    }
+    .panel-good .panel-header .dot { background: var(--good); }
+    .panel-good .panel-body {
+      background: #111b17;
+      border: 1px solid #1a3d30;
+      border-top: none;
+      border-radius: 0 0 20px 20px;
+    }
+
+    /* ── CHAT BUBBLE ── */
+    .chat-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 20px;
+    }
+    .avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .avatar-bad  { background: #2a1515; }
+    .avatar-good { background: #0f2820; }
+
+    .bubble-bad {
+      background: #1e1520;
+      border: 1px solid #3a2040;
+      border-radius: 4px 18px 18px 18px;
+      padding: 16px 18px;
+      color: #c4b8d0;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+    .bubble-bad .bad-text {
+      color: #c4b8d0;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+    .bubble-bad .issues-title {
+      margin-top: 16px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--bad);
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .issue-item {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 7px;
+      font-size: 13px;
+      color: #e4a0a0;
+      align-items: flex-start;
+    }
+    .issue-icon { color: var(--bad); flex-shrink: 0; margin-top: 1px; }
+
+    /* ── GOOD RESPONSE CARD ── */
+    .good-response {
+      padding: 16px 20px 20px;
+    }
+
+    .section-block {
+      margin-bottom: 20px;
+      animation: fadeUp .4s ease both;
+    }
+    .section-block:nth-child(1) { animation-delay: .05s }
+    .section-block:nth-child(2) { animation-delay: .12s }
+    .section-block:nth-child(3) { animation-delay: .19s }
+    .section-block:nth-child(4) { animation-delay: .26s }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .section-icon {
+      width: 30px; height: 30px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    /* section colours */
+    .s-desc  .section-icon { background: #1a2a3d; }
+    .s-desc  .section-title { color: #60a5fa; }
+    .s-use   .section-icon { background: #1f2d1a; }
+    .s-use   .section-title { color: #86efac; }
+    .s-comp  .section-icon { background: #2d1a2d; }
+    .s-comp  .section-title { color: #d8b4fe; }
+    .s-apply .section-icon { background: #2d2a12; }
+    .s-apply .section-title { color: #fcd34d; }
+
+    .section-content {
+      background: #0d0d12;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: #d4cfe0;
+      border: 1px solid #2a2a38;
+    }
+
+    /* tags for skin types */
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .tag {
+      background: var(--tag-bg);
+      color: #c084fc;
+      border: 1px solid #5b21b633;
+      padding: 3px 10px;
+      border-radius: 100px;
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+
+    /* highlights */
+    .highlight {
+      display: inline-block;
+      background: linear-gradient(135deg, #7c3aed22, #c084fc11);
+      border: 1px solid #7c3aed44;
+      color: #c084fc;
+      padding: 1px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    /* ingredients */
+    .ingredients {
+      font-size: 12.5px;
+      color: #9d98b0;
+      line-height: 1.7;
+    }
+    .key-ingredients { margin-bottom: 10px; }
+    .key-ingredient-item {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 13px;
+      align-items: flex-start;
+    }
+    .ki-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #c084fc;
+      flex-shrink: 0;
+      margin-top: 6px;
+    }
+    .ki-name { color: #e2d9f3; font-weight: 600; }
+    .ki-desc { color: #9d98b0; }
+    .inci-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: #5b5b75;
+      margin: 10px 0 4px;
+    }
+
+    /* steps */
+    .steps { list-style: none; }
+    .step-item {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 10px;
+      align-items: flex-start;
+    }
+    .step-num {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .step-text { font-size: 13.5px; color: #d4cfe0; line-height: 1.6; }
+    .step-text strong { color: #fde68a; }
+
+    .warning-box {
+      background: #1f1a0e;
+      border: 1px solid #3d3010;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      color: #d4b87a;
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    /* ── DIVIDER ── */
+    .section-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #2e2e3d, transparent);
+      max-width: 900px;
+      margin: 48px auto;
+    }
+
+    /* ── MISSING SECTION ── */
+    .missing-section {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .missing-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    .missing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .missing-item {
+      background: #1a1117;
+      border: 1px solid #3d1f1f55;
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .missing-icon { font-size: 18px; flex-shrink: 0; }
+    .missing-text { font-size: 13px; color: #c4a0a0; line-height: 1.5; }
+    .missing-text strong { color: var(--bad); display: block; font-size: 12px; margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="badge">Демо • Формат ответов модели</div>
+    <h1>Было → Стало</h1>
+    <p>Сравнение хаотичного ответа модели с правильно структурированным форматом по продукту</p>
+  </div>
+
+  <!-- PRODUCT + QUESTION -->
+  <div class="product-label">
+    <div class="pill">Продукт</div>
+    <div class="name">Мультипротектор SPF50+ oil free</div>
+  </div>
+  <div class="question-row">
+    <div class="question-bubble">
+      💬 Расскажи мне про крем Мультипротектор SPF50+ oil free
+    </div>
+  </div>
+
+  <!-- COMPARISON -->
+  <div class="compare-grid">
+
+    <!-- ❌ BAD -->
+    <div class="panel panel-bad">
+      <div class="panel-header">
+        <div class="dot"></div>
+        Как отвечает сейчас
+      </div>
+      <div class="panel-body">
+        <div class="chat-row">
+          <div class="avatar avatar-bad">🤖</div>
+          <div class="bubble-bad">
+            <div class="bad-text">
+              Крем Мультипротектор SPF50+ oil free — это лёгкий фотопротекторный крем без масел, который обеспечивает надёжную защиту кожи от всех видов вредного излучения: UVA, UVB, HEV и IR. Он содержит физический УФ-фильтр в наноформе и современные химические УФ-фильтры, которые помогают предотвращать фотостарение и повреждение ДНК клеток. Крем имеет лёгкую текстуру, не содержит масел, что делает его особенно подходящим для кожи, склонной к жирности или комбинированной. Рекомендуется для ежедневного использования, особенно если нужна высокая степень защиты и комфорт в применении. Хотите, могу рассказать о способах применения этого крема и его совместимости с другими средствами?
+            </div>
+
+            <div class="issues-title">⚠ Что упущено</div>
+
+            <div class="issue-item">
+              <span class="issue-icon">✗</span>
+              <span><strong>Нет структуры</strong> — один сплошной текст без разделов</span>
+            </div>
+            <div class="issue-item">
+              <span class="issue-icon">✗</span>
+              <span><strong>Защита в солярии</strong> — не упомянута совсем</span>
+            </div>
+            <div class="issue-item">
+              <span class="issue-icon">✗</span>
+              <span><strong>SPF50+ = 98% УФ-лучей</strong> — конкретная цифра отсутствует</span>
+            </div>
+            <div class="issue-item">
+              <span class="issue-icon">✗</span>
+              <span><strong>Состав</strong> — ни одного ингредиента</span>
+            </div>
+            <div class="issue-item">
+              <span class="issue-icon">✗</span>
+              <span><strong>Способ применения</strong> — нет дозировки, нет графика обновления</span>
+            </div>
+            <div class="issue-item">
+              <span class="issue-icon">✗</span>
+              <span><strong>Типы кожи</strong> — только жирная/комби, хотя подходит всем</span>
+            </div>
+            <div class="issue-item">
+              <span class="issue-icon">✗</span>
+              <span><strong>Заканчивает вопросом</strong> — перекладывает работу на пользователя</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ✅ GOOD -->
+    <div class="panel panel-good">
+      <div class="panel-header">
+        <div class="dot"></div>
+        Как должна отвечать модель
+      </div>
+      <div class="panel-body">
+        <div class="chat-row">
+          <div class="avatar avatar-good">✨</div>
+          <div style="flex:1">
+            <div class="good-response">
+
+              <!-- 1. ОПИСАНИЕ -->
+              <div class="section-block s-desc">
+                <div class="section-header">
+                  <div class="section-icon">📦</div>
+                  <div class="section-title">Описание</div>
+                </div>
+                <div class="section-content">
+                  Профессиональный солнцезащитный крем без масел с комфортной плотной текстурой. Легко распределяется, быстро впитывается, не оставляет жирного блеска и белых следов. Финиш — эффект здорового сияния. Аромат нейтральный, кремовый, быстро выветривается. pH ~6.4. Не является водостойким.
+                </div>
+              </div>
+
+              <!-- 2. НАЗНАЧЕНИЕ -->
+              <div class="section-block s-use">
+                <div class="section-header">
+                  <div class="section-icon">🎯</div>
+                  <div class="section-title">Назначение</div>
+                </div>
+                <div class="section-content">
+                  Защита от UVA, UVB, HEV и IR-излучения, включая <span class="highlight">солярий и UV-лампы</span>. SPF50+ блокирует <span class="highlight">98% УФ-лучей</span>. Предотвращает фотостарение и повреждение ДНК кожи, снижает риск пигментации. Рекомендуется во время курсов кислот, ретинола и в постпилинговый период.
+                  <div class="tags">
+                    <span class="tag">Жирная</span>
+                    <span class="tag">Сухая</span>
+                    <span class="tag">Чувствительная</span>
+                    <span class="tag">Комбинированная</span>
+                    <span class="tag">Акне</span>
+                    <span class="tag">Купероз</span>
+                    <span class="tag">Розацеа</span>
+                    <span class="tag">Пигментация</span>
+                    <span class="tag">Постакне</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3. СОСТАВ -->
+              <div class="section-block s-comp">
+                <div class="section-header">
+                  <div class="section-icon">🧪</div>
+                  <div class="section-title">Состав</div>
+                </div>
+                <div class="section-content">
+                  <div class="key-ingredients">
+                    <div class="key-ingredient-item">
+                      <div class="ki-dot"></div>
+                      <div><span class="ki-name">Этилгексил метоксициннамат + Этилгексил триазон</span> <span class="ki-desc">— химические УФ-фильтры широкого спектра</span></div>
+                    </div>
+                    <div class="key-ingredient-item">
+                      <div class="ki-dot"></div>
+                      <div><span class="ki-name">Метилен бис-бензотриазолил (нано) + Диоксид титана (нано)</span> <span class="ki-desc">— физические фотостабильные фильтры</span></div>
+                    </div>
+                    <div class="key-ingredient-item">
+                      <div class="ki-dot"></div>
+                      <div><span class="ki-name">Биосахаридная камедь-1</span> <span class="ki-desc">— увлажнение и успокоение кожи</span></div>
+                    </div>
+                    <div class="key-ingredient-item">
+                      <div class="ki-dot"></div>
+                      <div><span class="ki-name">Эфиры масла жожоба</span> <span class="ki-desc">— лёгкий эмолент без закупорки пор</span></div>
+                    </div>
+                  </div>
+                  <div class="inci-label">Полный состав (INCI)</div>
+                  <div class="ingredients">
+                    Вода очищенная, этилгексил метоксициннамат, гомосалат, диэтиламино гидроксибензоил гексил бензоат, полиглицерил-6 дистеарат, метилен бис-бензотриазолил тетраметилбутилфенол (нано), глицерил стеарат SE, диоксид титана (нано), этилгексил триазон, цетиловый спирт, пропиленгликоль, эфиры масла жожоба, глицерил стеарат, силика, полиглицерил-3 пчелиный воск, ПЭГ-75 стеарат, цетет-20, стеарет-20, биосахаридная камедь-1, ПЭГ-40 гидрогенизированное касторовое масло, ксантановая камедь, аммоний полиакрилоилдиметил таурат, камедь склероция, децил глюкозид, BHT, лимонная кислота, диазолидинил мочевина, метилпарабен, пропилпарабен, феноксиэтанол, отдушка, гексилциннамаль.
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4. СПОСОБ ПРИМЕНЕНИЯ -->
+              <div class="section-block s-apply">
+                <div class="section-header">
+                  <div class="section-icon">🖐</div>
+                  <div class="section-title">Способ применения</div>
+                </div>
+                <div class="section-content">
+                  <ul class="steps">
+                    <li class="step-item">
+                      <div class="step-num">1</div>
+                      <div class="step-text">Нанесите <strong>~1,25 мл</strong> — треть чайной ложки или полоска длиной в два пальца.</div>
+                    </li>
+                    <li class="step-item">
+                      <div class="step-num">2</div>
+                      <div class="step-text">Равномерно распределите лёгкими массирующими движениями до полного впитывания. Можно разделить на <strong>2 этапа</strong> для удобства.</div>
+                    </li>
+                    <li class="step-item">
+                      <div class="step-num">3</div>
+                      <div class="step-text">Наносить на лицо, шею, тело, руки и ноги. <strong>Не наносить</strong> на подвижные веки — до костной орбиты.</div>
+                    </li>
+                    <li class="step-item">
+                      <div class="step-num">4</div>
+                      <div class="step-text">Обновляйте каждые <strong>2 часа</strong> на солнце и после каждого купания.</div>
+                    </li>
+                  </ul>
+                  <div class="warning-box">
+                    💧 Крем не является водостойким. Перед повторным нанесением желательно очищать кожу от израсходованных фильтров.
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-divider"></div>
+
+  <!-- WHAT'S MISSING SUMMARY -->
+  <div class="missing-section">
+    <div class="missing-title">Что теряет пользователь из-за неструктурированного ответа</div>
+    <div class="missing-grid">
+      <div class="missing-item">
+        <div class="missing-icon">📊</div>
+        <div class="missing-text"><strong>Нет цифр</strong>98% защиты, 1.25 мл на нанесение, обновление каждые 2 часа</div>
+      </div>
+      <div class="missing-item">
+        <div class="missing-icon">🧬</div>
+        <div class="missing-text"><strong>Нет состава</strong>Пользователь не может проверить аллергены или ингредиенты</div>
+      </div>
+      <div class="missing-item">
+        <div class="missing-icon">🏋️</div>
+        <div class="missing-text"><strong>Нет дозировки</strong>Без правильного количества SPF не работает на заявленном уровне</div>
+      </div>
+      <div class="missing-item">
+        <div class="missing-icon">🌊</div>
+        <div class="missing-text"><strong>Нет ограничений</strong>Водостойкость, зона глаз — важные для безопасного применения детали</div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

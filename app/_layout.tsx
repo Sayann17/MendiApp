@@ -1,0 +1,107 @@
+// app/_layout.tsx
+import { Stack, useRouter, useSegments } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { DisableZoom } from './components/DisableZoom';
+import { MenuModal } from './components/MenuModal';
+import { AuthProvider } from './context/AuthProvider';
+import { DataProvider } from './context/DataContext';
+import { MenuProvider, useMenu } from './context/MenuContext';
+import { NotificationProvider } from './context/NotificationContext';
+import { ThemeProvider } from './context/ThemeContext';
+import './global.css';
+import { User } from './services/interfaces/IAuthService';
+import { yandexAuth } from './services/yandex/AuthService';
+import { ZenService } from './services/ZenService';
+
+export default function RootLayout() {
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const segments = useSegments();
+  const router = useRouter();
+
+  // Проверка авторизации
+  useEffect(() => {
+    const unsubscribe = yandexAuth.onAuthStateChanged((user) => {
+      console.log('Auth state changed:', user ? 'User logged in' : 'No user');
+      setUser(user);
+      setIsLoading(false);
+    });
+
+    return unsubscribe;
+  }, []);
+
+  // Навигация после загрузки
+  useEffect(() => {
+    if (isLoading) return;
+
+    const inAuthGroup = segments[0] === '(auth)';
+    const inTabsGroup = segments[0] === '(tabs)';
+    const inOnboarding = segments[0] === 'onboarding';
+    const inZen = segments[0] === 'zen';
+
+    const checkNavigation = async () => {
+      if (user) {
+        if (!user.profile_completed && !inOnboarding && !inAuthGroup) {
+          router.replace('/onboarding/welcome');
+        } else if (user.profile_completed) {
+          if (!inZen) {
+            try {
+              const shouldShowZen = await ZenService.shouldShowZen();
+              if (shouldShowZen) {
+                router.replace('/zen');
+              } else if (inAuthGroup || inOnboarding) {
+                router.replace('/(tabs)');
+              }
+            } catch (e) {
+              console.error('Failed to check Zen:', e);
+              if (inAuthGroup || inOnboarding) router.replace('/(tabs)');
+            }
+          }
+        }
+      } else if (!user && (inTabsGroup || inOnboarding || inZen)) {
+        router.replace('/(auth)');
+      }
+    };
+
+    checkNavigation();
+  }, [user, segments, isLoading]);
+
+  if (isLoading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0a0a0a' }}>
+        <ActivityIndicator size="large" color="#e1306c" />
+      </View>
+    );
+  }
+
+  return (
+    <AuthProvider>
+      <DisableZoom />
+      <ThemeProvider>
+        <NotificationProvider>
+          <DataProvider>
+            <MenuProvider>
+              <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
+                <Stack.Screen name="splash" />
+                <Stack.Screen name="(auth)" />
+                <Stack.Screen name="onboarding" />
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="chat/[id]" />
+                <Stack.Screen name="profile/[id]" />
+                <Stack.Screen name="profile/edit" />
+                <Stack.Screen name="notifications" />
+              </Stack>
+              <MenuModalWrapper />
+            </MenuProvider>
+          </DataProvider>
+        </NotificationProvider>
+      </ThemeProvider>
+    </AuthProvider>
+  );
+}
+
+function MenuModalWrapper() {
+  const { isMenuOpen, closeMenu } = useMenu();
+  return <MenuModal visible={isMenuOpen} onClose={closeMenu} />;
+}

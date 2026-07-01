@@ -1,0 +1,364 @@
+import { Ionicons } from '@expo/vector-icons';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Dimensions, FlatList, Image, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Colors } from '../constants/colors';
+import { useTheme } from '../context/ThemeContext';
+import { eventService, WeaveEvent } from '../services/EventService';
+import { normalize } from '../utils/normalize';
+
+const { width } = Dimensions.get('window');
+
+// Mapping imageKey to local assets
+const EVENT_IMAGES: Record<string, any> = {
+    'uzor_love': require('../../assets/images/events/uzor_love.jpg'),
+    'reunion_shude': require('../../assets/images/events/reunion_shude_event.jpg'),
+};
+
+import { useData } from '../context/DataContext';
+
+export const EventsFeed = ({ onScrollToTop }: { onScrollToTop?: () => void }) => {
+    const { theme, themeType } = useTheme();
+    const { events: contextEvents, isLoading: contextLoading } = useData();
+    // Maintain local state for optimistic updates (attend/unattend)
+    const [events, setEvents] = useState<WeaveEvent[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    const isLight = themeType === 'light';
+
+    useEffect(() => {
+        if (!contextLoading) {
+            setEvents(contextEvents);
+            setLoading(false);
+        }
+    }, [contextEvents, contextLoading]);
+
+    // loadEvents is handled by DataContext globally now
+    // We just keep handleAttend locally or via service
+
+
+    const handleAttend = async (eventId: string) => {
+        const currentEvent = events.find(e => e.id === eventId);
+        const newIsGoing = !currentEvent?.isGoing;
+
+        setEvents(prev => prev.map(e => e.id === eventId ? { ...e, isGoing: newIsGoing } : e));
+        const success = await eventService.attendEvent(eventId);
+        if (!success) {
+            setEvents(prev => prev.map(e => e.id === eventId ? { ...e, isGoing: !newIsGoing } : e));
+        }
+    };
+
+    if (loading) return <View style={styles.center}><ActivityIndicator color={theme.text} /></View>;
+    if (events.length === 0) return <View style={styles.center}><Text style={{ color: theme.subText }}>Событий пока нет</Text></View>;
+
+    return (
+        <EventsCarousel
+            events={events}
+            theme={theme}
+            isLight={isLight}
+            onScrollToTop={onScrollToTop}
+            onAttend={handleAttend}
+        />
+    );
+};
+
+export const EventsCarousel = ({
+    events,
+    theme,
+    isLight,
+    onScrollToTop,
+    onAttend
+}: {
+    events: WeaveEvent[],
+    theme: any,
+    isLight: boolean,
+    onScrollToTop?: () => void,
+    onAttend: (id: string) => void
+}) => {
+    const [currentSlide, setCurrentSlide] = useState(0);
+
+    const handleScroll = (e: any) => {
+        const contentOffsetX = e.nativeEvent.contentOffset.x;
+        const cardWidth = width * 0.9 + 15; // Adjusted for card width + marginRight
+        const index = Math.round(contentOffsetX / cardWidth);
+
+        if (index !== currentSlide) {
+            setCurrentSlide(index);
+            if (onScrollToTop) onScrollToTop();
+        }
+    };
+
+    // Pagination Logic: Max 3 dots
+    const total = events.length;
+    const maxDots = 3;
+    const showDots = total > 1;
+    let visibleDotsCount = Math.min(total, maxDots);
+
+    let activeDotIndex = 0;
+    if (total <= maxDots) {
+        activeDotIndex = currentSlide;
+    } else {
+        if (currentSlide === 0) activeDotIndex = 0;
+        else if (currentSlide === total - 1) activeDotIndex = visibleDotsCount - 1;
+        else activeDotIndex = 1; // Middle dot for any other slide
+    }
+
+    const dotsArray = Array.from({ length: visibleDotsCount });
+
+    const [expandedId, setExpandedId] = useState<string | null>(null);
+
+    const toggleExpand = (id: string) => {
+        if (expandedId === id) {
+            setExpandedId(null);
+            if (onScrollToTop) onScrollToTop();
+        } else {
+            setExpandedId(id);
+        }
+    };
+
+    return (
+        <View style={styles.container}>
+            <View>
+                <FlatList
+                    data={events}
+                    extraData={expandedId} // Force re-render when expanded changes
+                    horizontal
+                    pagingEnabled={false}
+                    snapToInterval={width * 0.9 + normalize(15)}
+                    snapToAlignment="start"
+                    decelerationRate={0}
+                    disableIntervalMomentum={true}
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ paddingHorizontal: normalize(10) }}
+                    onScroll={handleScroll}
+                    scrollEventThrottle={16}
+                    keyExtractor={(item) => item.id}
+                    renderItem={({ item }) => (
+                        <EventCard
+                            event={item}
+                            theme={theme}
+                            isLight={isLight}
+                            expanded={expandedId === item.id}
+                            onToggleExpand={() => toggleExpand(item.id)}
+                            onAttend={onAttend}
+                        />
+                    )}
+                />
+            </View>
+
+            {showDots && (
+                <View style={[styles.paginationContainer, {
+                    backgroundColor: isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.1)',
+                    marginTop: 0 // Reduced from 20 to 0 (or close to 0) as requested "almost flush"
+                }]}>
+                    {dotsArray.map((_, index) => {
+                        const isActive = index === activeDotIndex;
+                        const dotColor = isActive
+                            ? (isLight ? '#000' : '#FFF')
+                            : '#888';
+
+                        return (
+                            <View
+                                key={index}
+                                style={[
+                                    styles.paginationDot,
+                                    { backgroundColor: dotColor }
+                                ]}
+                            />
+                        );
+                    })}
+                </View>
+            )}
+        </View>
+    );
+};
+
+const EventCard = ({
+    event,
+    theme,
+    isLight,
+    expanded,
+    onToggleExpand,
+    onAttend
+}: {
+    event: WeaveEvent,
+    theme: any,
+    isLight: boolean,
+    expanded: boolean,
+    onToggleExpand: () => void,
+    onAttend: (id: string) => void
+}) => {
+
+    // Colors based on theme
+    const dateColor = isLight ? '#000000' : '#ffffff'; // Black for light, white for wine/space
+    const mintColor = '#81B29A'; // Mint color matching Space theme tab icons
+    const linkColor = '#4A90D9'; // Blue for "Подробнее" button
+    const detailsUrl = event.imageKey === 'reunion_shude' ? 'https://t.me/reunionpartyy/93' : 'https://forms.gle/uktQtqpxntwTo2Pb9';
+
+    return (
+        <View style={styles.cardContainer}>
+            <View style={[styles.imageWrapper, { backgroundColor: isLight ? '#f0f0f0' : '#1a1a1a' }]}>
+                <Image
+                    source={EVENT_IMAGES[event.imageKey] || EVENT_IMAGES['uzor_love']}
+                    style={styles.image}
+                    resizeMode="cover"
+                />
+                <View style={styles.overlay} />
+            </View>
+
+            <View style={styles.contentContainer}>
+                <View style={styles.metaRow}>
+                    <Text style={[styles.dateText, { color: dateColor }]}>
+                        {new Date(event.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }).toUpperCase()}
+                    </Text>
+                    <View style={styles.dot} />
+                    <Text style={styles.timeText}>
+                        {event.imageKey === 'reunion_shude' ? 'AFTERPARTY' : '16:00'}
+                    </Text>
+                </View>
+
+                <Text style={[styles.title, { color: theme.text }]}>{event.title}</Text>
+
+                <Text
+                    style={[styles.description, { color: theme.subText }]}
+                    numberOfLines={expanded ? undefined : 3}
+                >
+                    {event.description}
+                </Text>
+
+                {/* Collapsed State: Show 'Show More' Toggle */}
+                {!expanded && (
+                    <TouchableOpacity onPress={onToggleExpand} hitSlop={{ top: 10, bottom: 10 }}>
+                        <Text style={[styles.toggleText, { color: mintColor }]}>
+                            Показать полностью
+                        </Text>
+                    </TouchableOpacity>
+                )}
+
+                {/* Expanded State: Action Row then Collapse */}
+                {expanded && (
+                    <>
+                        <View style={styles.actionRow}>
+                            {/* Detail Button - Blue */}
+                            <TouchableOpacity
+                                onPress={() => Linking.openURL(detailsUrl)}
+                                style={[styles.detailsButton, { borderColor: linkColor, backgroundColor: linkColor }]}
+                            >
+                                <Text style={[styles.detailsText, { color: '#fff', textDecorationLine: 'underline' }]}>Подробнее</Text>
+                            </TouchableOpacity>
+
+                            {/* Attend Button - Mint */}
+                            <TouchableOpacity
+                                onPress={() => onAttend(event.id)}
+                                activeOpacity={0.8}
+                                style={[
+                                    styles.attendButton,
+                                    { backgroundColor: event.isGoing ? (isLight ? '#F2F2F7' : 'rgba(255,255,255,0.1)') : mintColor }
+                                ]}
+                            >
+                                {event.isGoing ? (
+                                    <Ionicons name="checkmark" size={20} color={isLight ? Colors.primary : '#fff'} />
+                                ) : (
+                                    <Text style={[styles.buttonText, { color: '#1c1c1e' }]}>Пойду</Text>
+                                )}
+                            </TouchableOpacity>
+                        </View>
+
+                        <TouchableOpacity onPress={onToggleExpand} hitSlop={{ top: 10, bottom: 10 }} style={{ marginTop: 20 }}>
+                            <Text style={[styles.toggleText, { color: mintColor }]}>
+                                Свернуть
+                            </Text>
+                        </TouchableOpacity>
+                    </>
+                )}
+            </View>
+        </View>
+    );
+};
+
+const styles = StyleSheet.create({
+    container: { flex: 1 },
+    center: { padding: normalize(20), alignItems: 'center' },
+
+    cardContainer: {
+        width: width * 0.9,
+        marginRight: normalize(15), // Space between cards
+        marginBottom: 0
+    },
+
+    imageWrapper: {
+        width: '100%',
+        height: width * 0.9, // Square-ish aspect ratio relative to card width
+        position: 'relative',
+        borderRadius: normalize(20), // Add more rounding for card look
+        overflow: 'hidden',
+    },
+    image: { width: '100%', height: '100%' },
+    overlay: {
+        ...StyleSheet.absoluteFillObject,
+        backgroundColor: 'rgba(0,0,0,0.1)',
+    },
+
+    contentContainer: {
+        marginTop: normalize(20),
+        paddingHorizontal: normalize(20),
+        backgroundColor: 'transparent',
+    },
+
+    metaRow: { flexDirection: 'row', alignItems: 'center', marginBottom: normalize(8) },
+    dateText: { fontSize: normalize(13), fontWeight: '700', color: Colors.primary, letterSpacing: 1 },
+    timeText: { fontSize: normalize(13), fontWeight: '600', color: '#888' },
+    dot: { width: normalize(3), height: normalize(3), borderRadius: normalize(1.5), backgroundColor: '#888', marginHorizontal: normalize(8) },
+
+    title: { fontSize: normalize(28), fontWeight: '700', marginBottom: normalize(10), lineHeight: normalize(32) },
+    description: { fontSize: normalize(16), lineHeight: normalize(24), marginBottom: normalize(20) },
+
+    toggleText: {
+        fontSize: normalize(16),
+        fontWeight: '700', // Bold as requested
+        marginBottom: normalize(8)
+    },
+
+    actionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+
+    attendButton: {
+        paddingHorizontal: normalize(24),
+        paddingVertical: normalize(12),
+        borderRadius: normalize(30),
+        minWidth: normalize(100),
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    buttonText: { fontSize: normalize(16), fontWeight: '700' },
+
+    detailsButton: {
+        paddingVertical: normalize(10),
+        paddingHorizontal: normalize(20),
+        borderRadius: normalize(30),
+        borderWidth: 1.5,
+        borderColor: Colors.primary,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    detailsText: {
+        fontSize: normalize(15),
+        fontWeight: '700',
+    },
+
+    paginationContainer: {
+        flexDirection: 'row',
+        justifyContent: 'center',
+        alignItems: 'center',
+        alignSelf: 'center', // Center it
+        marginTop: normalize(8),
+        marginBottom: normalize(15),
+        paddingHorizontal: normalize(12),
+        paddingVertical: normalize(8),
+        borderRadius: normalize(20), // Rounded container logic
+        gap: normalize(8)
+    },
+    paginationDot: {
+        width: normalize(8),
+        height: normalize(8),
+        borderRadius: normalize(4),
+    }
+});

@@ -1,0 +1,56 @@
+{
+    "boxes": [
+        {
+            "host": "2.27.51.181",
+            "userName": "root",
+            "sshKey": "3o0E5D64BB9E",
+            "sshPort": 22,
+            "containers": [
+                {
+                    "container": "amnezia-xray",
+                    "port": "443",
+                    "protocol": "vless",
+                    "settings": {
+                        "outbounds": [
+                            {
+                                "protocol": "socks",
+                                "settings": {
+                                    "servers": [
+                                        {
+                                            "address": "178.171.42.211",
+                                            "port": 9077,
+                                            "users": [
+                                                {
+                                                    "user": "hWxh7R",
+                                                    "pass": "Zt34Vr"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                "tag": "proxy-exit"
+                            },
+                            {
+                                "protocol": "freedom",
+                                "settings": {},
+                                "tag": "direct"
+                            }
+                        ],
+                        "routing": {
+                            "rules": [
+                                {
+                                    "ip": [
+                                        "0.0.0.0/0"
+                                    ],
+                                    "outboundTag": "proxy-exit",
+                                    "type": "field"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ],
+    "description": "Финляндия + Прокси цепочка"
+}

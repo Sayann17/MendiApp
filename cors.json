@@ -1,0 +1,21 @@
+[
+  {
+    "origin": [
+      "http://localhost:8081",
+      "http://localhost:19006",
+      "http://localhost:3000",
+      "https://hello-world-app-dusky.vercel.app",
+      "https://hello-world-ahse21m0a-sayans-projects-818ed142.vercel.app",
+      "https://weave-app-henna.vercel.app"
+    ],
+    "method": [
+      "GET",
+      "PUT",
+      "POST",
+      "DELETE",
+      "HEAD",
+      "OPTIONS"
+    ],
+    "maxAgeSeconds": 3600
+  }
+]

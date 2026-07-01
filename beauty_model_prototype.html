@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Бьюти-ассистент — прототип</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --brand: #9b59d0;
+      --brand-light: #c084fc;
+      --brand-dim: #2d1f45;
+      --bg-page: #13111a;
+      --bg-phone: #0e0c14;
+      --bg-card: #19172280;
+      --bg-card-solid: #1c1a26;
+      --border: #2c2840;
+      --text: #f0edf8;
+      --muted: #7e7a96;
+      --desc-c:  #60a5fa; --desc-bg:  #0d1829; --desc-b: #1a2f50;
+      --use-c:   #34d399; --use-bg:   #0a1f17; --use-b:  #163d2a;
+      --comp-c:  #c084fc; --comp-bg:  #170f2a; --comp-b: #2e1d52;
+      --apply-c: #fbbf24; --apply-bg: #1a160a; --apply-b: #3d300a;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-page);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 40px 24px 80px;
+      gap: 20px;
+    }
+
+    /* ── PAGE LABEL ── */
+    .page-label {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: .06em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .page-label::before,
+    .page-label::after {
+      content: '';
+      display: block;
+      width: 48px;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── PHONE FRAME ── */
+    .phone-wrap {
+      position: relative;
+      width: 375px;
+    }
+    .phone-frame {
+      border: 2px solid #3a3555;
+      border-radius: 48px;
+      background: var(--bg-phone);
+      padding: 14px 10px;
+      box-shadow:
+        0 0 0 1px #1a1630,
+        0 32px 80px #00000088,
+        0 0 120px #9b59d022;
+      overflow: hidden;
+    }
+
+    /* Status bar */
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 16px 10px;
+    }
+    .status-time { font-size: 14px; font-weight: 700; color: var(--text); }
+    .status-icons { display: flex; gap: 5px; align-items: center; }
+    .status-icons svg { opacity: .8; }
+
+    /* Top notch pill */
+    .notch {
+      width: 120px; height: 34px;
+      background: var(--bg-phone);
+      border-radius: 0 0 20px 20px;
+      margin: 0 auto -14px;
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Chat header */
+    .chat-header {
+      background: #16142099;
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .back-btn {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .bot-avatar {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #7c3aed, #c084fc);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+      box-shadow: 0 0 16px #7c3aed55;
+    }
+    .header-info { flex: 1 }
+    .header-name { font-size: 14px; font-weight: 700; color: var(--text); }
+    .header-status {
+      font-size: 11px; color: #34d399;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .header-status::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #34d399;
+      display: inline-block;
+    }
+
+    /* Chat body */
+    .chat-body {
+      height: 640px;
+      overflow-y: auto;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scrollbar-width: none;
+    }
+    .chat-body::-webkit-scrollbar { display: none; }
+
+    /* User message */
+    .msg-user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 18px 18px 4px 18px;
+      font-size: 13.5px;
+      font-weight: 500;
+      max-width: 240px;
+      line-height: 1.5;
+      box-shadow: 0 4px 16px #7c3aed44;
+    }
+
+    /* Bot row */
+    .bot-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .bot-ava-small {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #7c3aed, #c084fc);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    /* Product name bubble */
+    .product-chip {
+      background: var(--brand-dim);
+      border: 1px solid #4a2d7a;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--brand-light);
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ── ACCORDION SECTIONS ── */
+    .sections-wrap { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+
+    .acc-card {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      transition: border-color .25s;
+    }
+    .acc-card.open { border-color: var(--c-border, var(--border)); }
+
+    .acc-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      cursor: pointer;
+      user-select: none;
+      background: var(--bg-card-solid);
+      transition: background .2s;
+      position: relative;
+    }
+    .acc-head:active { opacity: .8; }
+
+    .acc-icon-wrap {
+      width: 30px; height: 30px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+      transition: transform .3s;
+    }
+    .acc-card.open .acc-icon-wrap { transform: scale(1.08); }
+
+    .acc-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      flex: 1;
+    }
+    .acc-chevron {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: #ffffff0a;
+      transition: transform .3s, background .2s;
+      flex-shrink: 0;
+    }
+    .acc-card.open .acc-chevron { transform: rotate(180deg); }
+
+    /* preview line shown when closed */
+    .acc-preview {
+      font-size: 11.5px;
+      color: var(--muted);
+      padding: 0 14px 10px 54px;
+      background: var(--bg-card-solid);
+      line-height: 1.4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity .2s;
+    }
+    .acc-card.open .acc-preview { display: none; }
+
+    /* body */
+    .acc-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height .4s cubic-bezier(.4,0,.2,1);
+    }
+    .acc-card.open .acc-body { max-height: 600px; }
+
+    .acc-inner {
+      padding: 14px;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #ccc7de;
+    }
+
+    /* colour variants */
+    .s-desc  { --c-border: var(--desc-b); }
+    .s-desc  .acc-icon-wrap { background: var(--desc-bg); }
+    .s-desc  .acc-title { color: var(--desc-c); }
+    .s-desc  .acc-inner { background: var(--desc-bg); }
+
+    .s-use   { --c-border: var(--use-b); }
+    .s-use   .acc-icon-wrap { background: var(--use-bg); }
+    .s-use   .acc-title { color: var(--use-c); }
+    .s-use   .acc-inner { background: var(--use-bg); }
+
+    .s-comp  { --c-border: var(--comp-b); }
+    .s-comp  .acc-icon-wrap { background: var(--comp-bg); }
+    .s-comp  .acc-title { color: var(--comp-c); }
+    .s-comp  .acc-inner { background: var(--comp-bg); }
+
+    .s-apply { --c-border: var(--apply-b); }
+    .s-apply .acc-icon-wrap { background: var(--apply-bg); }
+    .s-apply .acc-title { color: var(--apply-c); }
+    .s-apply .acc-inner { background: var(--apply-bg); }
+
+    /* tags */
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+    .tag {
+      background: #2a1f3d;
+      color: #c084fc;
+      border: 1px solid #5b21b633;
+      padding: 2px 9px;
+      border-radius: 100px;
+      font-size: 10.5px;
+      font-weight: 500;
+    }
+
+    /* highlight pill */
+    .hl {
+      display: inline-block;
+      background: #3a1f60;
+      color: #d8b4fe;
+      padding: 0 7px;
+      border-radius: 5px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    /* ingredients */
+    .key-ing { margin-bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .ki {
+      display: flex; gap: 7px; align-items: flex-start;
+      font-size: 12px; line-height: 1.5;
+    }
+    .ki-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--comp-c);
+      flex-shrink: 0;
+      margin-top: 5px;
+    }
+    .ki strong { color: #e2d9f3; }
+    .inci-label {
+      font-size: 10px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .07em;
+      color: #4a4665; margin: 8px 0 4px;
+    }
+    .inci-text { font-size: 11px; color: #6e6a85; line-height: 1.6; }
+
+    /* steps */
+    .steps { display: flex; flex-direction: column; gap: 9px; }
+    .step { display: flex; gap: 10px; align-items: flex-start; }
+    .step-n {
+      width: 20px; height: 20px; border-radius: 50%;
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      color: #fff; font-size: 10px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .step-t { font-size: 12.5px; color: #ccc7de; line-height: 1.55; }
+    .step-t strong { color: #fde68a; }
+
+    .warn-box {
+      background: #1f190a;
+      border: 1px solid #3a2c08;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 11.5px;
+      color: #c4a050;
+      margin-top: 10px;
+      display: flex; gap: 7px; align-items: flex-start;
+    }
+
+    /* typing indicator */
+    .typing {
+      display: flex; gap: 4px; align-items: center;
+      padding: 10px 14px;
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border);
+      border-radius: 12px 12px 12px 4px;
+      width: fit-content;
+    }
+    .typing span {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      animation: bounce .9s infinite ease-in-out;
+    }
+    .typing span:nth-child(2) { animation-delay: .15s; }
+    .typing span:nth-child(3) { animation-delay: .30s; }
+    @keyframes bounce {
+      0%,80%,100% { transform: translateY(0); opacity: .4; }
+      40%          { transform: translateY(-5px); opacity: 1; }
+    }
+
+    /* Input bar */
+    .input-bar {
+      background: #13111a;
+      border-top: 1px solid var(--border);
+      padding: 10px 12px 14px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .input-field {
+      flex: 1;
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 10px 16px;
+      font-size: 13px;
+      color: var(--muted);
+      font-family: 'Inter', sans-serif;
+      outline: none;
+    }
+    .send-btn {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 14px #7c3aed55;
+      flex-shrink: 0;
+      border: none;
+    }
+
+    /* home indicator */
+    .home-bar {
+      width: 100px; height: 4px;
+      background: #ffffff22;
+      border-radius: 100px;
+      margin: 10px auto 2px;
+    }
+
+    /* ── TOGGLE ALL BUTTON (outside phone) ── */
+    .controls {
+      display: flex;
+      gap: 10px;
+    }
+    .ctrl-btn {
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 18px;
+      border-radius: 100px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all .2s;
+      letter-spacing: .04em;
+    }
+    .ctrl-btn:hover {
+      background: #2a2640;
+      color: var(--text);
+      border-color: #5a4d80;
+    }
+    .ctrl-btn.active {
+      background: var(--brand-dim);
+      border-color: #6b3daa;
+      color: var(--brand-light);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page-label">Прототип • Бьюти-ассистент</div>
+
+  <div class="controls">
+    <button class="ctrl-btn" id="btnExpand" onclick="toggleAll(true)">▼ Раскрыть все</button>
+    <button class="ctrl-btn" id="btnCollapse" onclick="toggleAll(false)">▲ Свернуть все</button>
+  </div>
+
+  <div class="phone-wrap">
+    <div class="phone-frame">
+
+      <!-- Status bar -->
+      <div class="status-bar">
+        <div class="status-time">13:41</div>
+        <div class="status-icons">
+          <svg width="16" height="12" fill="white" viewBox="0 0 24 18">
+            <rect x="0" y="6" width="4" height="12" rx="1"/>
+            <rect x="6" y="3" width="4" height="15" rx="1"/>
+            <rect x="12" y="0" width="4" height="18" rx="1"/>
+            <rect x="18" y="2" width="4" height="16" rx="1"/>
+          </svg>
+          <svg width="16" height="12" fill="white" viewBox="0 0 24 18">
+            <path d="M12 2C7 2 3 5.5 1 10l3 2.5C5.5 9 8.5 7 12 7s6.5 2 8 5.5L23 10C21 5.5 17 2 12 2z"/>
+            <path d="M12 8c-2 0-3.5 1-4.5 2.5L10 13a2 2 0 0 1 4 0l2.5-2.5C15.5 9 14 8 12 8z"/>
+          </svg>
+          <svg width="26" height="12" fill="none" viewBox="0 0 26 12">
+            <rect x=".5" y=".5" width="22" height="11" rx="3.5" stroke="white" stroke-opacity=".35"/>
+            <rect x="1.5" y="1.5" width="18" height="9" rx="2.5" fill="white"/>
+            <path d="M23.5 4v4a2 2 0 0 0 0-4z" fill="white" opacity=".4"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Chat header -->
+      <div class="chat-header">
+        <div class="back-btn">
+          <svg width="8" height="14" viewBox="0 0 8 14" fill="none">
+            <path d="M7 1L1 7L7 13" stroke="#9d98b0" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="bot-avatar">✨</div>
+        <div class="header-info">
+          <div class="header-name">Бьюти-ассистент</div>
+          <div class="header-status">онлайн</div>
+        </div>
+      </div>
+
+      <!-- Chat body -->
+      <div class="chat-body" id="chatBody">
+
+        <!-- User question -->
+        <div class="msg-user">Расскажи мне про крем Мультипротектор SPF50+ oil free</div>
+
+        <!-- Bot response -->
+        <div class="bot-row">
+          <div class="bot-ava-small">✨</div>
+          <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+
+            <div class="product-chip">
+              📦 Мультипротектор SPF50+ oil free
+            </div>
+
+            <div class="sections-wrap">
+
+              <!-- 1. ОПИСАНИЕ -->
+              <div class="acc-card s-desc open" id="card-desc">
+                <div class="acc-head" onclick="toggle('card-desc')">
+                  <div class="acc-icon-wrap">📦</div>
+                  <div class="acc-title">Описание</div>
+                  <div class="acc-chevron">
+                    <svg width="10" height="6" viewBox="0 0 10 6" fill="none">
+                      <path d="M1 1L5 5L9 1" stroke="#9d98b0" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+                </div>
+                <div class="acc-preview">Профессиональный крем без масел, pH ~6.4...</div>
+                <div class="acc-body">
+                  <div class="acc-inner">
+                    Профессиональный солнцезащитный крем без масел. Комфортная плотная текстура — легко распределяется и быстро впитывается. Не оставляет жирного блеска и белых следов. Финиш — эффект здорового сияния. Аромат нейтральный, кремовый, быстро выветривается. pH ~6.4. Не является водостойким.
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. НАЗНАЧЕНИЕ -->
+              <div class="acc-card s-use open" id="card-use">
+                <div class="acc-head" onclick="toggle('card-use')">
+                  <div class="acc-icon-wrap">🎯</div>
+                  <div class="acc-title">Назначение</div>
+                  <div class="acc-chevron">
+                    <svg width="10" height="6" viewBox="0 0 10 6" fill="none">
+                      <path d="M1 1L5 5L9 1" stroke="#9d98b0" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+                </div>
+                <div class="acc-preview">Защита UVA, UVB, HEV, IR — блокирует 98% УФ...</div>
+                <div class="acc-body">
+                  <div class="acc-inner">
+                    Защита от UVA, UVB, HEV и IR-излучения, включая <span class="hl">солярий и UV-лампы</span>. SPF50+ блокирует <span class="hl">98% УФ-лучей</span>. Предотвращает фотостарение и повреждение ДНК кожи, снижает риск пигментации.<br><br>
+                    Рекомендуется во время курсов кислот, ретинола и в постпилинговый период.
+                    <div class="tags">
+                      <span class="tag">Жирная</span>
+                      <span class="tag">Сухая</span>
+                      <span class="tag">Чувствительная</span>
+                      <span class="tag">Комби</span>
+                      <span class="tag">Акне</span>
+                      <span class="tag">Купероз</span>
+                      <span class="tag">Розацеа</span>
+                      <span class="tag">Пигментация</span>
+                      <span class="tag">Постакне</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3. СОСТАВ -->
+              <div class="acc-card s-comp" id="card-comp">
+                <div class="acc-head" onclick="toggle('card-comp')">
+                  <div class="acc-icon-wrap">🧪</div>
+                  <div class="acc-title">Состав</div>
+                  <div class="acc-chevron">
+                    <svg width="10" height="6" viewBox="0 0 10 6" fill="none">
+                      <path d="M1 1L5 5L9 1" stroke="#9d98b0" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+                </div>
+                <div class="acc-preview">Этилгексил метоксициннамат, диоксид титана...</div>
+                <div class="acc-body">
+                  <div class="acc-inner">
+                    <div class="key-ing">
+                      <div class="ki"><div class="ki-dot"></div><div><strong>Этилгексил метоксициннамат + Этилгексил триазон</strong> — химические УФ-фильтры широкого спектра</div></div>
+                      <div class="ki"><div class="ki-dot"></div><div><strong>Метилен бис-бензотриазолил (нано) + Диоксид титана (нано)</strong> — физические фотостабильные фильтры</div></div>
+                      <div class="ki"><div class="ki-dot"></div><div><strong>Биосахаридная камедь-1</strong> — увлажнение и успокоение</div></div>
+                      <div class="ki"><div class="ki-dot"></div><div><strong>Эфиры масла жожоба</strong> — лёгкий эмолент, не закупоривает поры</div></div>
+                    </div>
+                    <div class="inci-label">Полный состав (INCI)</div>
+                    <div class="inci-text">Вода очищенная, этилгексил метоксициннамат, гомосалат, диэтиламино гидроксибензоил гексил бензоат, полиглицерил-6 дистеарат, метилен бис-бензотриазолил тетраметилбутилфенол (нано), глицерил стеарат SE, диоксид титана (нано), этилгексил триазон, цетиловый спирт, пропиленгликоль, эфиры масла жожоба, глицерил стеарат, силика, полиглицерил-3 пчелиный воск, ПЭГ-75 стеарат, цетет-20, стеарет-20, биосахаридная камедь-1, ПЭГ-40 гидрогенизированное касторовое масло, ксантановая камедь, аммоний полиакрилоилдиметил таурат, камедь склероция, децил глюкозид, BHT, лимонная кислота, диазолидинил мочевина, метилпарабен, пропилпарабен, феноксиэтанол, отдушка, гексилциннамаль.</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4. СПОСОБ ПРИМЕНЕНИЯ -->
+              <div class="acc-card s-apply" id="card-apply">
+                <div class="acc-head" onclick="toggle('card-apply')">
+                  <div class="acc-icon-wrap">🖐</div>
+                  <div class="acc-title">Способ применения</div>
+                  <div class="acc-chevron">
+                    <svg width="10" height="6" viewBox="0 0 10 6" fill="none">
+                      <path d="M1 1L5 5L9 1" stroke="#9d98b0" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+                </div>
+                <div class="acc-preview">Нанести ~1,25 мл, обновлять каждые 2 часа...</div>
+                <div class="acc-body">
+                  <div class="acc-inner">
+                    <div class="steps">
+                      <div class="step"><div class="step-n">1</div><div class="step-t">Нанесите <strong>~1,25 мл</strong> — треть чайной ложки или полоска длиной в два пальца.</div></div>
+                      <div class="step"><div class="step-n">2</div><div class="step-t">Равномерно распределите лёгкими массирующими движениями. Можно разделить на <strong>2 этапа</strong>.</div></div>
+                      <div class="step"><div class="step-n">3</div><div class="step-t">Наносить на лицо, тело, руки, ноги. <strong>Не наносить</strong> на подвижные веки.</div></div>
+                      <div class="step"><div class="step-n">4</div><div class="step-t">Обновляйте каждые <strong>2 часа</strong> на солнце и после каждого купания.</div></div>
+                    </div>
+                    <div class="warn-box">
+                      💧 Крем не водостойкий — по возможности очищайте кожу перед повторным нанесением.
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Input bar -->
+      <div class="input-bar">
+        <input class="input-field" type="text" placeholder="Написать сообщение..." />
+        <button class="send-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="white">
+            <path d="M22 2L11 13M22 2L15 22L11 13M22 2L2 9L11 13"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="home-bar"></div>
+
+    </div>
+  </div>
+
+  <script>
+    function toggle(id) {
+      const card = document.getElementById(id);
+      card.classList.toggle('open');
+    }
+
+    function toggleAll(open) {
+      const cards = document.querySelectorAll('.acc-card');
+      cards.forEach(c => {
+        if (open) c.classList.add('open');
+        else c.classList.remove('open');
+      });
+    }
+  </script>
+</body>
+</html>
