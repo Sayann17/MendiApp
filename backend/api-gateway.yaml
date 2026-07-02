@@ -1,16 +1,12 @@
 openapi: 3.0.0
 info:
-  title: Dating App API
-  version: 1.0.0
+  title: MendiApp API
+  version: 2.0.0
 servers:
   - url: https://d5dg37j92h7tg2f7sf87.o2p3jdjj.apigw.yandexcloud.net
 x-yc-apigateway:
   cors:
-    origin:
-      - http://localhost:8081
-      - http://localhost:19006
-      - http://localhost:3000
-      - https://weave-app-henna.vercel.app
+    origin: '*'
     methods:
       - GET
       - POST
@@ -25,6 +21,7 @@ x-yc-apigateway:
       - "*"
 # -------------------------------------
 paths:
+  # --- WebSocket (Chat) ---
   /ws:
     x-yc-apigateway-websocket-connect:
       x-yc-apigateway-integration:
@@ -38,6 +35,8 @@ paths:
       x-yc-apigateway-integration:
         type: cloud_functions
         function_id: d4ecmpdtnp0imbqrprrv
+
+  # --- Auth Service ---
   /register:
     post:
       x-yc-apigateway-integration:
@@ -50,12 +49,6 @@ paths:
         type: cloud_functions
         function_id: d4e7tedk8v6ng9d3u68f
       operationId: login
-  /telegram-login:
-    post:
-      x-yc-apigateway-integration:
-        type: cloud_functions
-        function_id: d4e7tedk8v6ng9d3u68f
-      operationId: telegramLogin
   /me:
     get:
       x-yc-apigateway-integration:
@@ -78,36 +71,20 @@ paths:
         type: cloud_functions
         function_id: d4e7l76a7mc4mfhjvc6f
       operationId: getprofile
+
+  # --- Match Service ---
   /matches:
     get:
       x-yc-apigateway-integration:
         type: cloud_functions
         function_id: d4e7l76a7mc4mfhjvc6f
       operationId: getmatches
-  /chats:
-    get:
-      x-yc-apigateway-integration:
-        type: cloud_functions
-        function_id: d4ecmpdtnp0imbqrprrv
-      operationId: getchat
-  /history:
-    get:
-      x-yc-apigateway-integration:
-        type: cloud_functions
-        function_id: d4ecmpdtnp0imbqrprrv
-      operationId: gethistory
-  /user-status:
-    get:
-      x-yc-apigateway-integration:
-        type: cloud_functions
-        function_id: d4ecmpdtnp0imbqrprrv
-      operationId: getUserStatus
   /like:
     post:
       x-yc-apigateway-integration:
         type: cloud_functions
         function_id: d4e7l76a7mc4mfhjvc6f
-      operationId: getlike
+      operationId: like
   /dislike:
     post:
       x-yc-apigateway-integration:
@@ -126,58 +103,52 @@ paths:
         type: cloud_functions
         function_id: d4e7l76a7mc4mfhjvc6f
       operationId: getLikesYou
-  /notifications/messages:
-    get:
-      x-yc-apigateway-integration:
-        type: cloud_functions
-        function_id: d4ecmpdtnp0imbqrprrv
-      operationId: getUnreadMessages
-  /notifications/likes:
-    get:
-      x-yc-apigateway-integration:
-        type: cloud_functions
-        function_id: d4e7l76a7mc4mfhjvc6f
-      operationId: getNewLikes
-  /mark-read:
-    post:
-      x-yc-apigateway-integration:
-        type: cloud_functions
-        function_id: d4ecmpdtnp0imbqrprrv
-      operationId: markAsRead
   /your-likes:
     get:
       x-yc-apigateway-integration:
         type: cloud_functions
         function_id: d4e7l76a7mc4mfhjvc6f
       operationId: getYourLikes
-  /events:
+  /notifications/likes:
     get:
       x-yc-apigateway-integration:
         type: cloud_functions
-        function_id: d4esa663s3sph2k3ohh2
-      operationId: getEvents
-  /events/attend:
-    post:
-      x-yc-apigateway-integration:
-        type: cloud_functions
-        function_id: d4esa663s3sph2k3ohh2
-      operationId: attendEvent
+        function_id: d4e7l76a7mc4mfhjvc6f
+      operationId: getNewLikes
 
-  # --- ZEN SERVICE (Mapped to interactions function) ---
-  /zen/quote:
+  # --- Chat Service ---
+  /chats:
     get:
       x-yc-apigateway-integration:
         type: cloud_functions
-        function_id: d4esa663s3sph2k3ohh2
-      operationId: getZenQuote
-  /zen/complete:
+        function_id: d4ecmpdtnp0imbqrprrv
+      operationId: getchat
+  /history:
+    get:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: d4ecmpdtnp0imbqrprrv
+      operationId: gethistory
+  /user-status:
+    get:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: d4ecmpdtnp0imbqrprrv
+      operationId: getUserStatus
+  /notifications/messages:
+    get:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: d4ecmpdtnp0imbqrprrv
+      operationId: getUnreadMessages
+  /mark-read:
     post:
       x-yc-apigateway-integration:
         type: cloud_functions
-        function_id: d4esa663s3sph2k3ohh2
-      operationId: completeZen
+        function_id: d4ecmpdtnp0imbqrprrv
+      operationId: markAsRead
 
-  # --- INTERACTIONS SERVICE ---
+  # --- Interactions Service ---
   /block:
     post:
       x-yc-apigateway-integration:
@@ -190,11 +161,27 @@ paths:
         type: cloud_functions
         function_id: d4esa663s3sph2k3ohh2
       operationId: banUser
-
-  # --- ANNOUNCEMENT SERVICE ---
-  /admin/broadcast:
+  /events:
+    get:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: d4esa663s3sph2k3ohh2
+      operationId: getEvents
+  /events/attend:
     post:
       x-yc-apigateway-integration:
         type: cloud_functions
-        function_id: announcement-function-id-placeholder
-      operationId: broadcastAnnouncement
+        function_id: d4esa663s3sph2k3ohh2
+      operationId: attendEvent
+  /zen/quote:
+    get:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: d4esa663s3sph2k3ohh2
+      operationId: getZenQuote
+  /zen/complete:
+    post:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: d4esa663s3sph2k3ohh2
+      operationId: completeZen

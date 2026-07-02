@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "mendi",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
+    "newArchEnabled": false,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.mendi.app",
@@ -49,8 +49,7 @@
       "expo-font"
     ],
     "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
+      "typedRoutes": true
     },
     "extra": {
       "router": {},
@@ -58,9 +57,7 @@
         "projectId": "6e8f974e-3c6a-4d5b-bbf1-621032595488"
       }
     },
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "exposdk:54.0.0",
     "updates": {
       "url": "https://u.expo.dev/6e8f974e-3c6a-4d5b-bbf1-621032595488"
     }

@@ -1,8 +1,7 @@
 const { TypedValues, TypedData } = require('ydb-sdk');
-const { notifyNewLike, notifyMatch, notifyNewMessage } = require('./telegram');
 const jwt = require('jsonwebtoken');
 
-// Service Account Key from environment variables (must be set in match-service)
+// Service Account Key for WebSocket IAM auth
 const SERVICE_ACCOUNT_KEY = {
     id: process.env.SA_ID,
     service_account_id: process.env.SA_SERVICE_ACCOUNT_ID,
@@ -12,7 +11,7 @@ const SERVICE_ACCOUNT_KEY = {
 let cachedIAMToken = null;
 let tokenExpiry = null;
 
-// --- IAM Token Logic (Copied from test-chat) ---
+// --- IAM Token Logic (for WebSocket API Gateway) ---
 async function getIAMToken() {
     if (cachedIAMToken && tokenExpiry && Date.now() < tokenExpiry) {
         return cachedIAMToken;
@@ -21,8 +20,9 @@ async function getIAMToken() {
     try {
         console.log('[IAM] Refreshing token...');
         const now = Math.floor(Date.now() / 1000);
-        // Handle escaped newlines if present
-        const privateKey = SERVICE_ACCOUNT_KEY.private_key ? SERVICE_ACCOUNT_KEY.private_key.replace(/\\n/g, '\n') : '';
+        const privateKey = SERVICE_ACCOUNT_KEY.private_key
+            ? SERVICE_ACCOUNT_KEY.private_key.replace(/\\n/g, '\n')
+            : '';
 
         if (!privateKey) {
             console.error('[IAM] Private key is missing');
@@ -64,9 +64,8 @@ async function getIAMToken() {
     }
 }
 
-// --- WebSocket Sending Logic ---
+// --- WebSocket Sending ---
 async function sendToConnection(driver, connectionId, data) {
-    // Correct URL for Yandex API Gateway
     const url = `https://apigateway-connections.api.cloud.yandex.net/apigateways/websocket/v1/connections/${connectionId}:send`;
 
     try {
@@ -82,15 +81,11 @@ async function sendToConnection(driver, connectionId, data) {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${iamToken}`
             },
-            body: JSON.stringify({
-                data: base64Data
-            })
+            body: JSON.stringify({ data: base64Data })
         });
 
         if (!response.ok) {
-            const errorText = await response.text();
-            console.log(`[sendToConnection] Failed to send to ${connectionId}:`);
-            console.log(`  Status: ${response.status}`);
+            console.log(`[sendToConnection] Failed to send to ${connectionId}: status ${response.status}`);
             return false;
         }
 
@@ -101,134 +96,7 @@ async function sendToConnection(driver, connectionId, data) {
     }
 }
 
-
-// --- Notification Logic ---
-
-async function sendLikeNotification(driver, likedUserId) {
-    try {
-        let wsSent = false;
-
-        // 1. Try to send via WebSocket (if online)
-        const connectionIds = await getConnectionIds(driver, likedUserId);
-        if (connectionIds.length > 0) {
-            console.log(`[Notification] User ${likedUserId} has ${connectionIds.length} connections. Sending WS event.`);
-            const event = { type: 'newLike' };
-
-            // Send to all connections
-            const results = await Promise.all(connectionIds.map(connId => sendToConnection(driver, connId, event)));
-            if (results.some(r => r === true)) {
-                wsSent = true;
-            }
-        }
-
-        // 2. If not sent via WS, send via Telegram
-        if (!wsSent) {
-            console.log(`[Notification] Sending Telegram like notification to ${likedUserId}`);
-            const user = await getUserById(driver, likedUserId);
-            if (user && user.telegram_id) {
-                await notifyNewLike(user.telegram_id);
-            }
-        } else {
-            console.log(`[Notification] WS Like sent to ${likedUserId}, skipping Telegram.`);
-        }
-    } catch (error) {
-        console.error('[Telegram] Error sending like notification:', error);
-    }
-}
-
-async function sendMatchNotifications(driver, user1Id, user2Id) {
-    try {
-        const [user1, user2] = await Promise.all([
-            getUserById(driver, user1Id),
-            getUserById(driver, user2Id)
-        ]);
-
-        // Helper to notify one user
-        const notifyOne = async (recipient, partner) => {
-            if (!recipient) return;
-
-            let wsSent = false;
-            // 1. Try WS
-            const connectionIds = await getConnectionIds(driver, recipient.id);
-            if (connectionIds.length > 0) {
-                const event = {
-                    type: 'newMatch',
-                    partner: { name: partner ? partner.name : 'Someone' }
-                };
-                const results = await Promise.all(connectionIds.map(connId => sendToConnection(driver, connId, event)));
-                if (results.some(r => r === true)) wsSent = true;
-            }
-
-            // 2. Fallback to Telegram
-            if (!wsSent && recipient.telegram_id && partner) {
-                console.log(`[Notification] Sending Telegram match notification to ${recipient.id}`);
-                await notifyMatch(recipient.telegram_id, partner.name);
-            } else if (wsSent) {
-                console.log(`[Notification] WS Match sent to ${recipient.id}`);
-            }
-        };
-
-        await Promise.all([
-            notifyOne(user1, user2),
-            notifyOne(user2, user1)
-        ]);
-
-    } catch (error) {
-        console.error('[Telegram] Error sending match notifications:', error);
-    }
-}
-
-async function sendMessageNotification(driver, senderId, recipientId, messageText) {
-    // This is mostly handled in 'test-chat' service now via WebSocket Check.
-    // But if called from here, we can replicate the logic.
-    try {
-        let wsSent = false;
-        const connectionIds = await getConnectionIds(driver, recipientId);
-
-        // Note: For messages, we typically want to send the actual message data via WS, 
-        // which is handled by the Chat Service.
-        // This function seems to be a fallback or for cross-service calls? 
-        // If match-service calls this, it probably just wants to ensure ANY notification.
-        // But match-service usually doesn't handle messages. 
-        // Leaving logic as pure Telegram fallback for now or similar to above.
-
-        // ... (Skipping WS check here to avoid conflict with Chat Service logic, 
-        // or assuming this is only called if Chat Service failed? 
-        // Actually, this function is NOT used in match-service/index.js currently.
-        // match-service only calls sendLikeNotification and sendMatchNotifications.
-        // So we can leave it or update it similarly.)
-
-        const [sender, recipient] = await Promise.all([
-            getUserById(driver, senderId),
-            getUserById(driver, recipientId)
-        ]);
-
-        if (recipient && recipient.telegram_id && sender) {
-            await notifyNewMessage(recipient.telegram_id, sender.name, messageText);
-        }
-    } catch (error) {
-        console.error('[Telegram] Error sending message notification:', error);
-    }
-}
-
 // --- DB Helpers ---
-
-async function getUserById(driver, userId) {
-    let user = null;
-    await driver.tableClient.withSession(async (session) => {
-        const query = `
-            DECLARE $userId AS Utf8;
-            SELECT id, name, telegram_id FROM users WHERE id = $userId LIMIT 1;
-        `;
-        const { resultSets } = await session.executeQuery(query, {
-            '$userId': TypedValues.utf8(userId)
-        });
-        const rows = TypedData.createNativeObjects(resultSets[0]);
-        if (rows.length > 0) user = rows[0];
-    });
-    return user;
-}
-
 async function getConnectionIds(driver, userId) {
     let connectionIds = [];
     await driver.tableClient.withSession(async (session) => {
@@ -245,16 +113,72 @@ async function getConnectionIds(driver, userId) {
     return connectionIds;
 }
 
-// Deprecated: used single check, now we get all IDs
 async function isUserOnline(driver, userId) {
     const ids = await getConnectionIds(driver, userId);
     return ids.length > 0;
 }
 
+// --- Notification: Like (WebSocket only) ---
+async function sendLikeNotification(driver, likedUserId) {
+    try {
+        const connectionIds = await getConnectionIds(driver, likedUserId);
+        if (connectionIds.length > 0) {
+            const event = { type: 'newLike' };
+            await Promise.all(connectionIds.map(connId => sendToConnection(driver, connId, event)));
+            console.log(`[Notification] WS like event sent to ${likedUserId}`);
+        } else {
+            console.log(`[Notification] User ${likedUserId} is offline, skipping like notification`);
+        }
+    } catch (error) {
+        console.error('[Notification] Error sending like notification:', error);
+    }
+}
+
+// --- Notification: Match (WebSocket only) ---
+async function sendMatchNotifications(driver, user1Id, user2Id) {
+    try {
+        const notifyOne = async (userId, partnerName) => {
+            const connectionIds = await getConnectionIds(driver, userId);
+            if (connectionIds.length > 0) {
+                const event = { type: 'newMatch', partner: { name: partnerName } };
+                await Promise.all(connectionIds.map(connId => sendToConnection(driver, connId, event)));
+                console.log(`[Notification] WS match event sent to ${userId}`);
+            } else {
+                console.log(`[Notification] User ${userId} is offline, skipping match notification`);
+            }
+        };
+
+        // Fetch names for display
+        let user1Name = 'Someone', user2Name = 'Someone';
+        await driver.tableClient.withSession(async (session) => {
+            const query = `
+                DECLARE $id1 AS Utf8;
+                DECLARE $id2 AS Utf8;
+                SELECT id, name FROM users WHERE id = $id1 OR id = $id2;
+            `;
+            const { resultSets } = await session.executeQuery(query, {
+                '$id1': TypedValues.utf8(user1Id),
+                '$id2': TypedValues.utf8(user2Id)
+            });
+            const rows = TypedData.createNativeObjects(resultSets[0]);
+            for (const r of rows) {
+                if (r.id === user1Id) user1Name = r.name;
+                if (r.id === user2Id) user2Name = r.name;
+            }
+        });
+
+        await Promise.all([
+            notifyOne(user1Id, user2Name),
+            notifyOne(user2Id, user1Name)
+        ]);
+    } catch (error) {
+        console.error('[Notification] Error sending match notifications:', error);
+    }
+}
+
 module.exports = {
     sendLikeNotification,
     sendMatchNotifications,
-    sendMessageNotification,
-    getUserById,
-    isUserOnline
+    isUserOnline,
+    getConnectionIds
 };

@@ -1,5 +1,6 @@
 // app/profile/edit.tsx
 import { Ionicons } from '@expo/vector-icons';
+import * as Location from 'expo-location';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
@@ -88,19 +89,6 @@ export default function EditProfileScreen() {
       loadUserData();
     }, [])
   );
-
-  // Telegram BackButton handler
-  useEffect(() => {
-    showBackButton();
-    setBackButtonHandler(() => {
-      router.back(); // Navigate back without saving
-    });
-
-    return () => {
-      hideBackButton();
-      setBackButtonHandler(null);
-    };
-  }, []);
 
   const loadUserData = async () => {
     console.log('[EditProfile] Loading user data started');
@@ -245,26 +233,21 @@ export default function EditProfileScreen() {
     }
   };
 
-  const handleUpdateLocation = () => {
+  const handleUpdateLocation = async () => {
     setIsLocationLoading(true);
-    // @ts-ignore
-    const Telegram = window.Telegram;
-
-    if (Telegram?.WebApp?.LocationManager) {
-      Telegram.WebApp.LocationManager.init(() => {
-        Telegram.WebApp.LocationManager.getLocation((data: any) => {
-          if (data) {
-            setLatitude(data.latitude);
-            setLongitude(data.longitude);
-            Alert.alert('Успех', 'Геолокация обновлена!');
-          } else {
-            Alert.alert('Ошибка', 'Не удалось получить геопозицию. Проверьте настройки Telegram.');
-          }
-          setIsLocationLoading(false);
-        });
-      });
-    } else {
-      Alert.alert('Ошибка', 'Геолокация недоступна в этом клиенте. Попробуйте на мобильном устройстве.');
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Нет доступа', 'Разрешите доступ к геолокации в настройках устройства.');
+        return;
+      }
+      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setLatitude(loc.coords.latitude);
+      setLongitude(loc.coords.longitude);
+      Alert.alert('Успех', 'Геолокация обновлена!');
+    } catch (e) {
+      Alert.alert('Ошибка', 'Не удалось получить геолокацию.');
+    } finally {
       setIsLocationLoading(false);
     }
   };

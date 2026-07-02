@@ -2,7 +2,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { yandexAuth } from '../services/yandex/AuthService';
-import { useTelegram } from './TelegramProvider';
 
 // Типы тем
 export type ThemeType = 'light' | 'space' | 'wine';
@@ -80,64 +79,12 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     loadTheme();
   }, []);
 
-  // Sync with Telegram WebApp
-  const { webApp } = useTelegram();
-
   // Set data-theme attribute on HTML element for CSS (web platform)
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-theme', themeType);
     }
   }, [themeType]);
-
-  useEffect(() => {
-    if (webApp) {
-      const bg = THEMES[themeType].background;
-      const isLightTheme = themeType === 'light';
-
-      // Sync colors with Telegram
-      const applyTheme = () => {
-        if (!webApp) return;
-
-        // 1. Header & Background
-        // Setting header color automatically adjusts the system icons (Back, Menu)
-        // to be Black (on light bg) or White (on dark bg).
-        if (webApp.setHeaderColor) {
-          webApp.setHeaderColor(bg);
-        }
-        if (webApp.setBackgroundColor) {
-          webApp.setBackgroundColor(bg);
-        }
-        if (webApp.setBottomBarColor) {
-          webApp.setBottomBarColor(bg);
-        }
-
-        // 2. Main Button (Bottom Action Button)
-        if (webApp.MainButton) {
-          if (isLightTheme) {
-            webApp.MainButton.setParams({
-              color: '#000000',
-              text_color: '#ffffff'
-            });
-          } else {
-            // Dark theme
-            webApp.MainButton.setParams({
-              color: THEMES[themeType].accent,
-              text_color: '#ffffff'
-            });
-          }
-        }
-      };
-
-      // 1. Apply immediately
-      applyTheme();
-
-      // 2. Re-apply after small delay to fight initial race conditions
-      const timer = setTimeout(applyTheme, 100);
-
-      return () => clearTimeout(timer);
-    }
-  }, [themeType, webApp]);
 
   // Listen to auth changes to reset theme on logout if needed
   useEffect(() => {
